@@ -2616,7 +2616,7 @@
         " company names · ranked by commonality.";
       [wordInput, lookupBtn, fragInput, searchBtn].forEach((el) => el.removeAttribute("disabled"));
       initLines();   // best-lines wall — reveals itself only if the API answers
-      initNote();    // a note from Ryan — only for the one visitor it is meant for
+      initNote();    // a link to a note from Ryan — only for the one visitor it is meant for
       loadTabs();
       renderTabBar();
       syncClearBtns();
@@ -2631,9 +2631,9 @@
   // /api/rhymer/note on runcabin.com (RhymerNoteController in the Cabin repo)
   // answers 200 only for the one visitor a note is meant for and 204 for
   // everyone else, so this code holds no visitor's details and shows nothing
-  // to anyone else. Once per browser; a reply goes to Ryan and never appears
-  // on the site.
-  const NOTE_SEEN_KEY = "rf_note_seen:";
+  // to anyone else. That visitor gets a link under the header; it opens the
+  // note and a box to write back. A reply goes to Ryan, never appears on the
+  // site, and ends the note.
   function noteApiUrl() {
     return window.RF_NOTE_URL || "https://runcabin.com/api/rhymer/note";
   }
@@ -2644,28 +2644,53 @@
       .then((r) => (r.status === 200 ? r.json() : null))
       .then((note) => {
         if (!note || !note.text) return;
-        const key = NOTE_SEEN_KEY + note.id;
-        try { if (localStorage.getItem(key)) return; } catch (e) { /* storage blocked: show it */ }
-        showNote(note, key);
+        showNoteLink(note);
       })
       .catch(() => { /* no note */ });
   }
 
-  function showNote(note, key) {
+  function showNoteLink(note) {
+    const header = document.querySelector("header");
+    if (!header || document.getElementById("noteLink")) return;
     if (!document.getElementById("note-style")) {
       const st = document.createElement("style");
       st.id = "note-style";
       st.textContent =
+        ".note-link-row { margin: 0 0 18px; }" +
+        ".note-link { font: inherit; font-size: 18px; font-weight: 600; color: var(--accent, #1e3a8a);" +
+          " background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline;" +
+          " text-underline-offset: 3px; }" +
+        ".note-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }" +
         ".note-dialog { width: min(520px, calc(100vw - 28px)); }" +
         ".note-dialog .fz-head h2 { white-space: pre-wrap; }" +
-        ".note-from { margin: 0 0 14px; }" +
-        ".note-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }" +
+        ".note-form { margin-top: 14px; }" +
         ".note-dialog textarea { width: 100%; min-height: 110px; resize: vertical; }" +
-        ".note-status { min-height: 1.4em; margin: 6px 0 0; font-size: 13px; color: var(--muted); }" +
-        ".note-help { margin: 12px 0 0; }";
+        ".note-status { min-height: 1.4em; margin: 6px 0 0; font-size: 13px; color: var(--muted); }";
       document.head.appendChild(st);
     }
 
+    const row = document.createElement("p");
+    row.className = "note-link-row";
+    const link = document.createElement("button");
+    link.type = "button";
+    link.id = "noteLink";
+    link.className = "note-link";
+    link.textContent = note.label || "A note for you";
+    row.appendChild(link);
+    header.insertAdjacentElement("afterend", row);
+
+    let told = false;
+    link.addEventListener("click", () => {
+      if (document.querySelector(".note-dialog")) return;
+      openNote(note, () => row.remove());
+      if (!told) {
+        told = true;
+        fetch(noteApiUrl() + "/seen", { method: "POST" }).catch(() => { /* best effort */ });
+      }
+    });
+  }
+
+  function openNote(note, onSent) {
     const dlg = document.createElement("dialog");
     dlg.className = "fz-dialog note-dialog";
     dlg.setAttribute("aria-labelledby", "noteText");
@@ -2676,18 +2701,14 @@
         '<button class="clear-btn" type="button" data-close title="Close (Esc)" aria-label="Close">' +
           '<svg aria-hidden="true"><use href="#ic-x"></use></svg></button>' +
       "</div>" +
-      '<p class="fz-hint note-from">&mdash; Ryan, who made this site</p>' +
       '<form class="note-form">' +
-        '<label class="note-label" for="noteReply">Write back if you want. Only I see it.</label>' +
-        '<textarea id="noteReply" rows="4" maxlength="4000"></textarea>' +
+        '<textarea id="noteReply" rows="4" maxlength="4000" aria-label="Write back"></textarea>' +
         '<p class="note-status" role="status" aria-live="polite"></p>' +
         '<div class="fz-actions">' +
           '<span class="fz-spacer"></span>' +
-          '<button class="btn ghost" type="button" data-close>Not now</button>' +
           '<button class="btn" type="submit"><svg aria-hidden="true"><use href="#ic-send"></use></svg>Send</button>' +
         "</div>" +
-      "</form>" +
-      '<p class="fz-hint note-help">If things are heavy right now, you can call or text 9-8-8, any time.</p>';
+      "</form>";
     dlg.querySelector("#noteText").textContent = note.text;
 
     const form = dlg.querySelector(".note-form");
@@ -2712,6 +2733,7 @@
         .then((r) => {
           if (!r.ok) throw new Error(String(r.status));
           form.innerHTML = '<p class="note-status">Got it. Thank you.</p>';
+          if (onSent) onSent();
         })
         .catch(() => {
           send.disabled = false;
@@ -2721,8 +2743,7 @@
 
     document.body.appendChild(dlg);
     dlg.showModal();
-    try { localStorage.setItem(key, "1"); } catch (e) { /* storage blocked */ }
-    fetch(noteApiUrl() + "/seen", { method: "POST" }).catch(() => { /* best effort */ });
+    box.focus();
   }
 
   if (document.readyState === "loading") {
