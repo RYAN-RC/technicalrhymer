@@ -24,15 +24,40 @@ with a model.
 | **Tail popularity** `pop(t)` | How many common words end in the rhyme tail `t`, weighted by word frequency. `-ush` and `-ouse` are high. |
 | **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
 | **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
+| **Spanning word** | One word of the second line whose sounds cover two or three words of the first line, across their word breaks: `hisa` for `is a`. |
 | **Kept word** | A word of the result that is the same word as `L` has at that place in the sounds. |
 | **Dead spot** | The position in `S` where the second line got stuck: every path died: no word, slant or bend could carry on from there. |
 | **Tweak** | A small change to the original line that keeps what it says: a synonym, another form of the word (tense, plural), or a connector added or dropped. |
 
 ## The algorithm
 
-### Step 1. Pick the ending first
+### Step 1. Find spanning words first
 
-The line has to know where it is headed.
+Before anything else, look for single words that cover the sounds of two or
+three words of the other line at once. In the example, `hisa` covers `is a`.
+These are the strongest moves a holorime has: they hide the word breaks, which
+is what makes a holorime surprising, and they leave fewer pieces to fill.
+
+1. For every run of two or three consecutive words in the first line, find
+   single words whose pronunciation matches the run's joined sounds,
+   exactly, as a slant or as a bend.
+2. Rank them by how well they match, how many words they cover (three beats
+   two), and how common they are.
+3. **Iterate these first.** Seed the search with the best spanning words, and
+   with combinations of them that don't overlap, before any other path. The
+   rest of the line is then built in the gaps between them (Step 3), and
+   each gap's words must grow meaning with the spanning words on either side.
+4. Do the same while massaging (Step 8): a swap that merges two or three
+   words into one spanning word is tried before any other swap.
+
+A spanning word is preferred over a landing pad. When one sits at the end of
+the line, it is the ending, and Step 2 only fills in where no spanning word
+reaches the end.
+
+### Step 2. Pick the ending (the landing pad)
+
+When no spanning word from Step 1 reaches the end of the line, the line
+still has to know where it is headed.
 
 For each suffix of `S` (the last stressed vowel onward, and longer suffixes
 back to the last two words of `L`), find words and two-word phrases `e` with
@@ -44,9 +69,10 @@ endScore(e) = - c(Pron(e), suffix) + w_pop * log pop(tail(e)) + w_freq * zipf(e)
 ```
 
 Keep the best `K_end` endings (about 30). Each becomes the destination of its
-own paths. For `mushmouth`, `lush house` is one.
+own paths. Paths seeded with spanning words are explored before paths that
+rely on a landing pad alone. For `mushmouth`, `lush house` is one.
 
-### Step 2. Build toward the ending, two words at a time
+### Step 3. Build toward the ending, two words at a time
 
 For each ending `e`, the sounds left to cover are `S[0 .. start(e))`.
 
@@ -69,7 +95,7 @@ From position `i`:
 A connector may stand in for either word of a pair to soak up a stray sound,
 at a cost (rule below).
 
-### Step 3. Bend toward common rhymes
+### Step 4. Bend toward common rhymes
 
 When no word matches the next sounds closely, a sound may be slanted (a near
 phoneme) or bent (a rap pronunciation rule, such as a dropped final `G` or a
@@ -83,19 +109,19 @@ c_bend(w) = c(Pron(w), sounds) - w_tail * log pop(tail(w))
 This is how `mushmouth` becomes `lush house` and not some rare word that
 matches one more phoneme.
 
-### Step 4. Keep the best paths
+### Step 5. Keep the best paths
 
 After each pair, keep only the best `B` paths (a beam, about 300), across all
 endings together, so a long line stays fast. Paths that have overshot the
 start of their ending are dropped.
 
-### Step 5. Finish
+### Step 6. Finish
 
 A path is complete when its words cover `S[0 .. start(e))` exactly and its
 last word joins the ending cleanly (no leftover or overlapping sounds). The
 result is the path's words followed by `e`.
 
-### Step 6. Stuck on the second line: tweak the first
+### Step 7. Stuck on the second line: tweak the first
 
 A holorime is two lines: the original (the first line) and the one being
 built to sound like it (the second line). Sometimes the second line gets
@@ -125,14 +151,14 @@ search changes the first line, not the rules.
      that gets the second line unstuck, not just the first one that works.
 3. Re-run the search on each tweaked line. Paths that ended before the
    tweaked word are reused, so only the sounds from the dead spot onward are
-   searched again. A tweak inside the ending picks the ending again (Step 1).
+   searched again. A tweak inside the ending picks the ending again (Step 2).
 4. If it is still stuck, tweak the next dead spot. Stop after `T_max` tweaks
    (about 2): a line changed more than that is no longer the original.
 
 The result is then a pair: the tweaked original and its holorime, shown
 together, with the tweaks marked.
 
-### Step 7. Massage meaning in both lines
+### Step 8. Massage meaning in both lines
 
 Meaning can be massaged in either line, and a change in one often means the
 other has to give a little too.
@@ -142,12 +168,12 @@ other has to give a little too.
    (a slant or a bend), and keep a swap when it makes the line hang together
    better than it costs in sound. A finished line that reads weakly gets
    polished here rather than thrown away.
-2. **After a tweak to the first line, massage the second again.** A Step 6
+2. **After a tweak to the first line, massage the second again.** A Step 7
    tweak changes the first line's sounds and meaning. The second line's
    words around that spot are re-checked so they still make sense with the
    new first line and with each other.
 3. **Back and forth.** If massaging the second line still leaves it weak at
-   a spot, a small tweak to the first line there (Step 6, with all its
+   a spot, a small tweak to the first line there (Step 7, with all its
    meaning checks) may open better words, and the second line is massaged
    again. Each round has to raise the score.
 4. **Stop** when a round no longer raises the score, or after `R_max` rounds
@@ -159,6 +185,9 @@ first line is touched only when the second can't get there alone.
 
 ## Rules
 
+- **Spanning words before landing pads.** Paths with more spanning words are
+  explored first and score higher. A landing pad is the fallback, not the
+  plan.
 - **Connectors as few as possible.** Each connector costs `p_conn`, and a line
   may use at most one connector for every three content words. The line
   should be carried by real words.
@@ -177,6 +206,7 @@ first line is touched only when the second can't get there alone.
 score = - W_sound * (total sound cost, after bends)
         + W_pair  * (sum of link(w1, w2) over the pairs)
         + W_line  * (average link of each content word to the final m)
+        + W_span  * (spanning words, counting each by the words it covers)
         + W_end   * endScore(e)
         + W_freq  * (average zipf of the words)
         - p_conn  * connectors
@@ -200,6 +230,8 @@ marked, and results that needed no tweak rank first.
 - `the goal is a poet mushmouth` gives back lines Ryan rates as good as
   `that foal hisa slowed lush house`.
 - 20 test lines, each with Ryan's best rewrite, run as golden tests.
+- For `the goal is a poet mushmouth`, a spanning word for `is a` (such as
+  `hisa`) is found in Step 1 and appears in the top results.
 - A line with a stretch nothing can follow gets a tweak at that spot, not a
   failure, and the tweak keeps what the line says.
 - A tweak that unlocks the sounds but changes what the first line means is

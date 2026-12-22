@@ -128,19 +128,23 @@ Rewrite a whole line into different words with nearly the same sound that
 still make sense. The algorithm, designed by Ryan Mergen, is defined in
 [HOLORIME.md](HOLORIME.md). In short:
 
-1. Pick the last word's rhyme first, so the line knows where it is headed.
-2. Build from the start two words at a time, each pair growing meaning and
+1. Look first for single words that cover two or three words of the other
+   line (`hisa` for `is a`), and build around those. They beat a landing
+   pad.
+2. Where no spanning word reaches the end, pick the last word's rhyme first,
+   so the line knows where it is headed.
+3. Build the rest two words at a time, each pair growing meaning and
    leaning toward the ending.
-3. Slant and bend sounds toward common rhymes when they don't fit.
-4. Use connecting words as little as possible, and keep at most one word of
+4. Slant and bend sounds toward common rhymes when they don't fit.
+5. Use connecting words as little as possible, and keep at most one word of
    the original line, only when it holds the meaning together.
-5. Keep the best few hundred paths at each step, and score the finished
+6. Keep the best few hundred paths at each step, and score the finished
    lines for sound, meaning and commonness.
-6. When the second line gets stuck, tweak the first line (the original) at
+7. When the second line gets stuck, tweak the first line (the original) at
    the stuck spot, with a synonym or another form of the word, and search
    again from there. The tweak must keep what the first line means, and the
    smallest change in meaning wins.
-7. Massage meaning in both lines: polish the second line's words for sense,
+8. Massage meaning in both lines: polish the second line's words for sense,
    and when the first line is tweaked, re-massage the second to match. Go
    back and forth while the score rises, a few rounds at most.
 
