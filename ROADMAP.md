@@ -139,8 +139,9 @@ still make sense. The algorithm, designed by Ryan Mergen, is defined in
 3. Build the rest two words at a time, each pair growing meaning and
    leaning toward the ending.
 4. Slant and bend sounds toward common rhymes when they don't fit.
-5. Use connecting words as little as possible, and keep at most one word of
-   the original line, only when it holds the meaning together.
+5. Match the vowels in order and let consonants give. Use connecting words as
+   little as possible, except when opening up a longer word. Keep at most one
+   word of the original line, only when it holds the meaning together.
 6. Keep the best few hundred paths at each step, and score the finished
    lines for sound, meaning and commonness.
 7. When the second line gets stuck, tweak the first line (the original) at

@@ -20,7 +20,7 @@ with a model.
 | **Line** `L` | The input, a sequence of words. |
 | **Sounds** `S` | `L`'s pronunciations joined into one phoneme sequence, word breaks removed. Stress is ignored by default. |
 | **Pron(w)** | The phonemes of a word or phrase `w`, from the dictionaries (CMUdict, slang, modern words). |
-| **Sound cost** `c(a, b)` | How far two phoneme sequences are apart: 0 for an exact match, small for a slant (near phonemes by their features), and a fixed rule cost for a rap bend. |
+| **Sound cost** `c(a, b)` | How far two phoneme sequences are apart: 0 for an exact match, small for a slant (near phonemes by their features), and a fixed rule cost for a rap bend. Vowels weigh much more than consonants (see Rules). |
 | **Tail popularity** `pop(t)` | How many common words end in the rhyme tail `t`, weighted by word frequency. `-ush` and `-ouse` are high. |
 | **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
 | **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
@@ -127,8 +127,9 @@ start of their ending are dropped.
 
 ### Step 6. Finish
 
-A path is complete when its words cover `S[0 .. start(e))` exactly and its
-last word joins the ending cleanly (no leftover or overlapping sounds). The
+A path is complete when its words account for every vowel in
+`S[0 .. start(e))` and its last word meets the ending without overlapping it.
+Consonants left over at a join are dropped and priced. The
 result is the path's words followed by `e`.
 
 ### Step 7. Stuck on the second line: tweak the first
@@ -195,20 +196,34 @@ first line is touched only when the second can't get there alone.
 
 ## Rules
 
+- **Vowels carry the line.** This is the first rule. The second line's vowels
+  follow the first line's in order, each one matching or coming close.
+  Changing a vowel costs by how far it moved; losing or adding one costs a
+  lot, because it changes the beat.
+- **Consonants are cheap.** They can be swapped, dropped or added, each for a
+  small cost. `blue` can become `you`, and `withstood` can lose its S and T.
+
+  Both come from Ryan's own pairs. The vowels of the second one:
+
+  ```
+  the big blue dog withstood the abuse   AH IH UW AO IH UH AH AH UW
+  duh dig you god is a good excuse       AH IH UW AA IH AH UH IH UW
+  ```
+
 - **Spanning words before landing pads.** Paths with more spanning words are
   explored first and score higher. A landing pad is the fallback, not the
   plan.
 - **Connectors as few as possible.** Each connector costs `p_conn`, and a line
   may use at most one connector for every three content words. The line
-  should be carried by real words.
+  should be carried by real words. The exception is opening up a longer word:
+  up to two connectors that come from splitting one word (`is a good` for
+  `withstood`) still cost points but don't count toward the limit.
 - **Almost never the same words.** Each kept word costs `p_keep`, and a line
   may keep at most one. A kept word survives only when it holds the meaning
   together better than any swap.
 - **Tweak only when stuck, and as little as possible.** The original line is
   changed only after the search fails on it, only at a dead spot, at most
   `T_max` times, and each tweak must keep what the line says.
-- **Every sound used once.** The result covers all of `S`, in order, with no
-  sound skipped or added except through a slant or bend, which is priced.
 
 ## Score of a result
 
@@ -240,6 +255,8 @@ marked, and results that needed no tweak rank first.
 - `the goal is a poet mushmouth` gives back lines Ryan rates as good as
   `that foal hisa slowed lush house`.
 - 20 test lines, each with Ryan's best rewrite, run as golden tests.
+- Every one of Ryan's pairs is allowed by the rules. A pair of his that breaks
+  one means the rule is wrong, not the pair.
 - For `the goal is a poet mushmouth`, a spanning word for `is a` (such as
   `hisa`) is found in Step 1 and appears in the top results.
 - A line with a stretch nothing can follow gets a tweak at that spot, not a
