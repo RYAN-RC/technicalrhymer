@@ -123,8 +123,8 @@ A ranking for the rhyme nobody saw coming.
 
 ## Phase 8: Mushmouth
 
-Rewrite a whole line into new words with nearly the same sound. It is a
-search, not a generator: it builds the new line word by word and keeps the
+Rewrite a whole line into new words with nearly the same sound. The method
+below was designed by Ryan Mergen. It is a search, not a generator: it builds the new line word by word and keeps the
 paths that sound right and mean something.
 
 **The search**
@@ -159,8 +159,10 @@ or bend it, and it prefers the bend that lands on a rhyme ending many common
 words share (`-ush`, `-ouse`) over a rare one. That is how `mushmouth` can
 become `lush house`.
 
-**Never the same words.** A word that sits in the same place in the original
-line is not allowed, so the result always says something new.
+**Almost never the same words.** Keeping a word from the original line in
+the same place costs points, and a line may keep at most one. So a kept word
+survives only when it holds the meaning together better than any swap, and
+the result still says something new.
 
 **Score of a line:** sound match (how few sounds were slanted or bent, and how
 far), how strongly each pair and the whole line hang together, how common the
