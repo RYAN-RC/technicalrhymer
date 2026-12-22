@@ -105,10 +105,24 @@ search changes the first line, not the rules.
 1. **Stuck on the second line** means no path finished, or the best finished
    score is below a floor. Find the dead spot: the position where the most promising paths
    died.
-2. Take the original word that covers the dead spot. Try tweaks of it that
-   keep what the line says: synonyms (WordNet), other forms of the word, or
-   adding or dropping a connector next to it. `mushmouth` could become
-   `mumbler`; `poet` could become `poets`.
+2. Take the original word that covers the dead spot. Try tweaks of it:
+   synonyms (WordNet), other forms of the word, or adding or dropping a
+   connector next to it. `mushmouth` could become `mumbler`; `poet` could
+   become `poets`.
+
+   **Keep an eye on meaning the whole time.** A tweak has to say what the
+   original said, not just unlock the sounds:
+
+   - **The word:** the tweak must stay close to the word it replaces
+     (a WordNet synonym or form of it, or `link(word, tweak)` above a floor).
+   - **The whole first line:** the tweaked line's meaning vector must stay
+     close to the original line's. A swap that is a fine synonym on its own
+     but shifts what the line is about is refused.
+   - **The second line:** prefer tweaks that keep the meaning the second line
+     has already built, so the reused part still fits what comes after.
+   - **Drift costs points.** Every tweak pays for how far it moved the
+     meaning (`drift`), so the search picks the smallest change in meaning
+     that gets the second line unstuck, not just the first one that works.
 3. Re-run the search on each tweaked line. Paths that ended before the
    tweaked word are reused, so only the sounds from the dead spot onward are
    searched again. A tweak inside the ending picks the ending again (Step 1).
@@ -143,6 +157,7 @@ score = - W_sound * (total sound cost, after bends)
         - p_conn  * connectors
         - p_keep  * kept words
         - p_tweak * tweaks to the original
+        - W_drift * meaning drift of the tweaked first line
 ```
 
 All weights are plain constants in one file, set by hand against lines Ryan
@@ -162,6 +177,8 @@ marked, and results that needed no tweak rank first.
 - 20 test lines, each with Ryan's best rewrite, run as golden tests.
 - A line with a stretch nothing can follow gets a tweak at that spot, not a
   failure, and the tweak keeps what the line says.
+- A tweak that unlocks the sounds but changes what the first line means is
+  refused, even when it is a dictionary synonym of the word.
 - A 10-syllable line finishes in under 2 seconds on a mid-range phone, in a
   Web Worker.
 

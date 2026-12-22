@@ -138,7 +138,8 @@ still make sense. The algorithm, designed by Ryan Mergen, is defined in
    lines for sound, meaning and commonness.
 6. When the second line gets stuck, tweak the first line (the original) at
    the stuck spot, with a synonym or another form of the word, and search
-   again from there.
+   again from there. The tweak must keep what the first line means, and the
+   smallest change in meaning wins.
 
 **On the page:** the top 10 lines, each shown sound by sound under the
 original with the slants and bends marked.
