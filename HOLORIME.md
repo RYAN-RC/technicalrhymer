@@ -200,8 +200,10 @@ first line is touched only when the second can't get there alone.
   follow the first line's in order, each one matching or coming close.
   Changing a vowel costs by how far it moved; losing or adding one costs a
   lot, because it changes the beat.
-- **Consonants are cheap.** They can be swapped, dropped or added, each for a
-  small cost. `blue` can become `you`, and `withstood` can lose its S and T.
+- **Consonants are cheap, and similar ones are cheapest.** They can be
+  swapped, dropped or added. A swap inside the same family of sounds (K for
+  T, SH for Z) costs least; see Consonant families. `blue` can become `you`,
+  and `withstood` can lose its S and T.
 
   Both come from Ryan's own pairs. The vowels of the second one:
 
@@ -224,6 +226,41 @@ first line is touched only when the second can't get there alone.
 - **Tweak only when stuck, and as little as possible.** The original line is
   changed only after the search fails on it, only at a dead spot, at most
   `T_max` times, and each tweak must keep what the line says.
+
+## Consonant families
+
+Consonants are grouped by what they sound like to the ear.
+
+| Family | Sounds | Twins (same mouth shape, voice off / on) |
+| --- | --- | --- |
+| **Knocks** (hard, stopped) | P T K B D G | P/B, T/D, K/G |
+| **Hisses and buzzes** | S SH CH Z ZH JH | S/Z, SH/ZH, CH/JH |
+| **Breaths** (soft air) | F TH V DH HH | F/V, TH/DH |
+| **Hums** (through the nose) | M N NG | |
+| **Glides** (flowing) | L R W Y | |
+
+What a consonant swap costs, cheapest first. The prices are starting points,
+to be tuned on Ryan's pairs:
+
+| Swap | Price | Examples |
+| --- | --- | --- |
+| Twins | 0.1 | S for Z, T for D |
+| Same family | 0.2 | K for T, SH for Z, M for N |
+| Neighbors | 0.4 | see below |
+| Drop or add one | 0.4 | the B and L of `blue` |
+| Anything else | 0.8 | the same as dropping one and adding the other |
+
+Neighbors are families the ear can slide between:
+
+- Breaths and hisses: `mouth` to `house` (TH to S).
+- Breaths and knocks: `the` to `duh` (DH to D).
+- Hums and glides: `mush` to `lush` (M to L).
+- Hums and knocks: `mad` to `bad` (M to B).
+- CH and JH also sit next to the knocks, because they start with a T or a D.
+
+This is for the holorime search. The site's fuzzy groups and its "sounds like"
+scores are separate: they keep voiced and unvoiced sounds further apart, and
+score SH and Z as distant.
 
 ## Score of a result
 
@@ -255,6 +292,8 @@ marked, and results that needed no tweak rank first.
 - `the goal is a poet mushmouth` gives back lines Ryan rates as good as
   `that foal hisa slowed lush house`.
 - 20 test lines, each with Ryan's best rewrite, run as golden tests.
+- Every consonant is in exactly one family, and a swap inside a family always
+  costs less than a swap outside it.
 - Every one of Ryan's pairs is allowed by the rules. A pair of his that breaks
   one means the rule is wrong, not the pair.
 - For `the goal is a poet mushmouth`, a spanning word for `is a` (such as
