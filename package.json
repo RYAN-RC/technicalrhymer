@@ -1,0 +1,11 @@
+{
+  "name": "technicalrhymer",
+  "private": true,
+  "description": "Search words by sound. The site has no build step; this file only runs the tests.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "golden": "node tests/update-golden.js"
+  },
+  "engines": { "node": ">=22" }
+}

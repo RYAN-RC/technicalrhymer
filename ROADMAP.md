@@ -21,8 +21,8 @@ Phases 0 to 4 build the parts. Phase 8 puts them together, as defined in
 
 ## Phase 0: A test suite
 
-`app.js` is about 3,000 lines with no tests in this repo. Every phase below
-changes the search, so this comes first.
+**Built.** The search core lives in `core.js`, and `npm test` covers it. Every
+phase below changes the search, so this came first.
 
 - Pull the search core (parsing, matching, ranking) out of `app.js` into
   modules with no DOM access, still loaded by plain `<script>` tags so the
@@ -32,7 +32,10 @@ changes the search, so this comes first.
 - Golden tests: 50 words with their expected top rhymes, so a ranking change
   shows up as a diff.
 - Run them in CI on every push.
-- **Done when:** the tests run in CI and `build/verify_probe.py` is folded in.
+- **Done when:** the tests run in CI and the old `build/verify_probe.py` check is
+  folded in (now `tests/probe.test.js`).
+- **Still open:** Ryan reads the golden rankings and marks the ones that are
+  wrong, so later phases know what to fix.
 
 ## Phase 1: Slant rhymes that score properly
 

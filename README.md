@@ -271,7 +271,9 @@ It's a standalone static site — no build step, no server required.
 | `index.html`      | Markup + inline Lucide icon sprite                                |
 | `about.html`      | Design notes: why/how the search, ranking, and datasets work      |
 | `styles.css`      | Styling (dark theme, single accent hue)                           |
-| `app.js`          | Lookup + phoneme-suffix search logic                              |
+| `core.js`         | The search core: dictionaries, query parsing, matching, ranking. No page or network access |
+| `app.js`          | The page: inputs, results, dialogs, the wall                      |
+| `tests/`          | Tests for the search core, and the golden rankings                |
 | `cmudict-data.js` | The baked dictionary (`window.CMU_DATA`, ~135k pronunciations)    |
 | `freq-data.js`    | Per-word commonality scores (`window.CMU_FREQ`, ~100k Zipf values) |
 | `ud-data.js`      | Top 10k Urban Dictionary terms (`window.UD_DATA`: term, ARPABET, zipf, score) |
@@ -329,6 +331,20 @@ Urban Dictionary terms rarely have a real wordfreq value, so each gets
 pseudo value is capped in a modest band so slang slots in among less-common real
 words rather than displacing everyday vocabulary). This keeps the single
 commonality sort coherent across standard words and slang.
+
+## Tests
+
+```sh
+npm test         # needs Node 22+, nothing to install
+npm run golden   # re-record tests/golden/rhymes.json after a ranking change you meant
+```
+
+The golden file pins the sound, top 10 rhymes and top 10 "sounds like" words for
+50 words. It records what the site does today, not what it should do. The tests
+run on GitHub on every push.
+
+To publish, upload `core.js` as well as `app.js`, before the `index.html` that
+loads them.
 
 ## Roadmap
 

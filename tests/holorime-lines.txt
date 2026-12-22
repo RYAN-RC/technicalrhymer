@@ -1,0 +1,9 @@
+# Test lines for the holorime algorithm (HOLORIME.md). Not run yet: Phase 8
+# builds the search. Two lines each, first the original, then Ryan's best
+# rewrite; "?" means Ryan hasn't written one yet. Goal: 20 pairs.
+
+the goal is a poet mushmouth
+that foal hisa slowed lush house
+
+the big blue dog withstood the abuse
+?
