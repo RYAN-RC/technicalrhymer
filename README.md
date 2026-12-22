@@ -330,6 +330,10 @@ pseudo value is capped in a modest band so slang slots in among less-common real
 words rather than displacing everyday vocabulary). This keeps the single
 commonality sort coherent across standard words and slang.
 
+## Roadmap
+
+What comes next is in [ROADMAP.md](ROADMAP.md).
+
 ## License
 
 The code is under the [MIT License](LICENSE). The word lists, word vectors, fonts

@@ -1,0 +1,118 @@
+# Roadmap
+
+Where Technical Rhymer goes next. All of it is search, ranking and interface
+code over the dictionaries this repo already ships. Nothing here trains or
+fine-tunes a model, or builds data for one.
+
+Each phase ships on its own and is small enough to finish and publish in a few
+sessions.
+
+## Phase 0: A test suite
+
+`app.js` is about 3,000 lines with no tests in this repo. Every phase below
+changes the search, so this comes first.
+
+- Pull the search core (parsing, matching, ranking) out of `app.js` into
+  modules with no DOM access, still loaded by plain `<script>` tags so the
+  site keeps working over `file://`.
+- Unit tests for the query language: `*`, `|`, repeated `|` parts, the match
+  modes, stress on and off.
+- Golden tests: 50 words with their expected top rhymes, so a ranking change
+  shows up as a diff.
+- Run them in CI on every push.
+- **Done when:** the tests run in CI and `build/verify_probe.py` is folded in.
+
+## Phase 1: Slant rhymes that score properly
+
+Today a sound either matches or it doesn't. Rappers rhyme on near-sounds.
+
+- Score phonemes by their features: place, manner and voicing for consonants,
+  height, backness and rounding for vowels. `M` / `N` and `IH` / `EH` are
+  close; `M` / `S` is not.
+- A "near rhyme" match mode ranked by that distance, so `purple` / `circle` and
+  `orange` / `porridge` show up, ranked below perfect rhymes.
+- **Done when:** near rhymes appear in their own section and the golden tests
+  cover them.
+
+## Phase 2: Multi-word rhymes
+
+The famous ones are phrases: `orange` / `door hinge`, `Elvis` / `smell this`.
+
+- Given a word's sound, find two- and three-word phrases whose joined sounds
+  match it. Search runs over a phrase index built from common word pairs.
+- Rank so real phrases come first: common words, natural word order.
+- Keep it fast in the browser: build the phrase index offline in `build/`,
+  load it lazily like the word vectors.
+- **Done when:** a search for `orange` returns `door hinge` in its first page,
+  in under 200 ms on a mid-range phone.
+
+## Phase 3: Rap pronunciation
+
+Rappers bend words to make them land. Today the site only knows the
+dictionary's way.
+
+- Hand-written rules for the common bends: dropped final `G` (`runnin'`),
+  stress moved to the end of a line, `ER` / `AH R` swaps, a schwa pushed to a
+  full vowel, regional vowel mergers.
+- A "Rap mode" switch that searches with the bends switched on, and shows which
+  rule made each match.
+- Rules live in one data file with an example for each, so a rule can be added
+  without touching the engine.
+- **Done when:** Rap mode is on the site with at least 10 rules, each with a
+  test.
+
+## Phase 4: The most surprising rhymes
+
+A ranking for the rhyme nobody saw coming.
+
+- Score every result on:
+  - **Sound:** how well it rhymes (Phases 1 to 3).
+  - **Meaning distance:** how far apart the two words are, using the GloVe
+    vectors already in `vec-data.js`. `treasure` / `pleasure` are close;
+    `orange` / `door hinge` are far.
+  - **Rarity:** less common words and phrases score higher (the Zipf scores
+    already in `freq-data.js`).
+  - **Shape:** more syllables matched and multi-word matches score higher.
+- A "Most surprising" sort next to the existing ones, with a short reason on
+  each result ("strong rhyme, unrelated meaning, 3 syllables").
+- The weights are plain constants in one file, set by hand against a list of
+  pairs Ryan rates, and covered by golden tests.
+- **Done when:** the sort is live and its top 10 for the golden words match
+  Ryan's picks more often than not.
+
+## Phase 5: Paste a verse, see its rhymes
+
+- A box where you paste a verse. Every rhyme group gets its own color: end
+  rhymes, internal rhymes and multis, including across line breaks.
+- Click a group to see its sounds lined up phoneme by phoneme.
+- Works with Rap mode from Phase 3.
+- Nothing pasted leaves the browser and nothing is saved.
+- **Done when:** a verse up to 32 lines is marked in under a second.
+
+## Phase 6: Fresh slang
+
+- A monthly job in `build/` that finds new slang terms, gives them a
+  pronunciation, and opens a pull request with the diff so a person approves
+  each batch.
+- Every term keeps the year it first appeared, as `new-data.js` does now.
+- **Done when:** the job runs on a schedule and its first pull request merges.
+
+## Phase 7: Other languages
+
+- Sounds written in IPA, the international phonetic alphabet, for every new
+  language. English keeps ARPABET, with a mapping table between them.
+- Pronunciations from Wiktionary through the WikiPron data and the epitran
+  tool; each source and its license goes in `THIRD-PARTY.md`.
+- Each language rhymes its own way: Spanish has full rhyme and vowel-only
+  rhyme, French matches the sounds before the last vowel, Japanese counts
+  morae. Each gets its own rule file, written with a native speaker.
+- A language picker; the URL keeps the language so searches can be shared.
+- Order: Spanish, then French, then by demand.
+- **Done when:** Spanish search ships with its own golden tests.
+
+## How to work on it
+
+- Open `index.html` directly, or `python -m http.server 8731`.
+- Data files are rebuilt by the scripts in `build/` (see README).
+- The site's server side (search API, wall, search log) lives in a separate
+  repo and is not part of this roadmap.
