@@ -24,7 +24,7 @@ with a model.
 | **Tail popularity** `pop(t)` | How many common words end in the rhyme tail `t`, weighted by word frequency. `-ush` and `-ouse` are high. |
 | **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
 | **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
-| **Spanning word** | One word of the second line whose sounds cover two or three words of the first line, across their word breaks: `hisa` for `is a`. |
+| **Spanning word** | One word of either line whose sounds cover two or three words of the other, across their word breaks: `hisa` for `is a`, `excuse` for `the abuse`, and the other way round, `withstood` for `is a good`. |
 | **Kept word** | A word of the result that is the same word as `L` has at that place in the sounds. |
 | **Dead spot** | The position in `S` where the second line got stuck: every path died: no word, slant or bend could carry on from there. |
 | **Tweak** | A small change to the original line that keeps what it says: a synonym, another form of the word (tense, plural), or a connector added or dropped. |
@@ -40,7 +40,9 @@ is what makes a holorime surprising, and they leave fewer pieces to fill.
 
 1. For every run of two or three consecutive words in the first line, find
    single words whose pronunciation matches the run's joined sounds,
-   exactly, as a slant or as a bend.
+   exactly, as a slant or as a bend. Then the other way round: for every
+   longer word in the first line, find runs of two or three words that
+   match it.
 2. Rank them by how well they match, how many words they cover (three beats
    two), and how common they are.
 3. **Iterate these first.** Seed the search with the best spanning words, and
@@ -53,6 +55,14 @@ is what makes a holorime surprising, and they leave fewer pieces to fill.
 A spanning word is preferred over a landing pad. When one sits at the end of
 the line, it is the ending, and Step 2 only fills in where no spanning word
 reaches the end.
+
+Both ways, in one of Ryan's pairs:
+
+> the big blue dog withstood the abuse
+>
+> duh, dig you, god is a good excuse
+
+`withstood` opens into `is a good`, and `the abuse` closes into `excuse`.
 
 ### Step 2. Pick the ending (the landing pad)
 
