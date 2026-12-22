@@ -7,6 +7,17 @@ fine-tunes a model, or builds data for one.
 Each phase ships on its own and is small enough to finish and publish in a few
 sessions.
 
+## The goal: a poet mushmouth
+
+Type a line, get it back as different words that sound almost the same and
+still make sense:
+
+> the goal is a poet mushmouth
+>
+> that foal hisa slowed lush house
+
+Phases 0 to 4 build the parts. Phase 8 puts them together.
+
 ## Phase 0: A test suite
 
 `app.js` is about 3,000 lines with no tests in this repo. Every phase below
@@ -109,6 +120,59 @@ A ranking for the rhyme nobody saw coming.
 - A language picker; the URL keeps the language so searches can be shared.
 - Order: Spanish, then French, then by demand.
 - **Done when:** Spanish search ships with its own golden tests.
+
+## Phase 8: Mushmouth
+
+Rewrite a whole line into new words with nearly the same sound. It is a
+search, not a generator: it builds the new line word by word and keeps the
+paths that sound right and mean something.
+
+**The search**
+
+1. Turn the line into one run of sounds, with the word breaks thrown away.
+2. Start at the first sound. Every word whose pronunciation matches the next
+   few sounds is a candidate first word, exactly or as a slant (Phase 1) or a
+   bend (Phase 3).
+3. For each first word, find second words that match the next sounds **and
+   grow meaning with the first**: the pair has to belong together (close in
+   the GloVe vectors, or a common word pair). `slowed` then `lush` beats
+   `slowed` then `lust`, because the meaning is still going somewhere.
+4. Do the same on the next two words, and the next, keeping the meaning of
+   the line so far in view so later pairs fit with earlier ones.
+5. Keep only the best few hundred paths at each step (a beam search), so a
+   long line stays fast.
+6. A path wins when it uses up every sound in the line.
+
+**Connecting words as little as possible.** `the`, `a`, `of`, `is`, `to`
+and the like can soak up a stray sound, but each one costs points and there
+is a cap per line. The line should be carried by real words.
+
+**Bend toward common rhymes.** When a sound doesn't fit, the search may slant
+or bend it, and it prefers the bend that lands on a rhyme ending many common
+words share (`-ush`, `-ouse`) over a rare one. That is how `mushmouth` can
+become `lush house`.
+
+**Never the same words.** A word that sits in the same place in the original
+line is not allowed, so the result always says something new.
+
+**Score of a line:** sound match (how few sounds were slanted or bent, and how
+far), how strongly each pair and the whole line hang together, how common the
+words are, minus the connecting-word cost.
+
+**On the page:** the top 10 lines, each shown sound by sound under the
+original with the slants and bends marked. Searching runs in a Web Worker so
+the page stays responsive.
+
+**Done when:**
+
+- `the goal is a poet mushmouth` gives back lines as good as
+  `that foal hisa slowed lush house`, judged by Ryan.
+- A set of 20 test lines, each with Ryan's best rewrite, runs as golden
+  tests.
+- A 10-syllable line finishes in under 2 seconds on a mid-range phone.
+
+**Builds on:** Phase 1 (slants), Phase 2 (words over a run of sounds),
+Phase 3 (bends) and Phase 4 (meaning scores).
 
 ## How to work on it
 
