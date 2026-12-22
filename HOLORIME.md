@@ -25,6 +25,8 @@ with a model.
 | **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
 | **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
 | **Kept word** | A word of the result that is the same word as `L` has at that place in the sounds. |
+| **Dead spot** | The position in `S` where every path died: no word, slant or bend could carry on from there. |
+| **Tweak** | A small change to the original line that keeps what it says: a synonym, another form of the word (tense, plural), or a connector added or dropped. |
 
 ## The algorithm
 
@@ -93,6 +95,27 @@ A path is complete when its words cover `S[0 .. start(e))` exactly and its
 last word joins the ending cleanly (no leftover or overlapping sounds). The
 result is the path's words followed by `e`.
 
+### Step 6. Tweak the original when stuck
+
+Sometimes the original line has a stretch of sounds nothing can follow. Then
+the search changes the original, not the rules.
+
+1. **Stuck** means no path finished, or the best finished score is below a
+   floor. Find the dead spot: the position where the most promising paths
+   died.
+2. Take the original word that covers the dead spot. Try tweaks of it that
+   keep what the line says: synonyms (WordNet), other forms of the word, or
+   adding or dropping a connector next to it. `mushmouth` could become
+   `mumbler`; `poet` could become `poets`.
+3. Re-run the search on each tweaked line. Paths that ended before the
+   tweaked word are reused, so only the sounds from the dead spot onward are
+   searched again. A tweak inside the ending picks the ending again (Step 1).
+4. If it is still stuck, tweak the next dead spot. Stop after `T_max` tweaks
+   (about 2): a line changed more than that is no longer the original.
+
+The result is then a pair: the tweaked original and its holorime, shown
+together, with the tweaks marked.
+
 ## Rules
 
 - **Connectors as few as possible.** Each connector costs `p_conn`, and a line
@@ -101,6 +124,9 @@ result is the path's words followed by `e`.
 - **Almost never the same words.** Each kept word costs `p_keep`, and a line
   may keep at most one. A kept word survives only when it holds the meaning
   together better than any swap.
+- **Tweak only when stuck, and as little as possible.** The original line is
+  changed only after the search fails on it, only at a dead spot, at most
+  `T_max` times, and each tweak must keep what the line says.
 - **Every sound used once.** The result covers all of `S`, in order, with no
   sound skipped or added except through a slant or bend, which is priced.
 
@@ -114,6 +140,7 @@ score = - W_sound * (total sound cost, after bends)
         + W_freq  * (average zipf of the words)
         - p_conn  * connectors
         - p_keep  * kept words
+        - p_tweak * tweaks to the original
 ```
 
 All weights are plain constants in one file, set by hand against lines Ryan
@@ -122,13 +149,17 @@ has rated, and pinned by golden tests. Nothing is learned automatically.
 ## Output
 
 The top 10 results, each shown sound by sound under the original line, with
-slants, bends, connectors and kept words marked.
+slants, bends, connectors and kept words marked. When the original was
+tweaked, the tweaked line is shown above its holorime with the changed words
+marked, and results that needed no tweak rank first.
 
 ## Tests
 
 - `the goal is a poet mushmouth` gives back lines Ryan rates as good as
   `that foal hisa slowed lush house`.
 - 20 test lines, each with Ryan's best rewrite, run as golden tests.
+- A line with a stretch nothing can follow gets a tweak at that spot, not a
+  failure, and the tweak keeps what the line says.
 - A 10-syllable line finishes in under 2 seconds on a mid-range phone, in a
   Web Worker.
 
