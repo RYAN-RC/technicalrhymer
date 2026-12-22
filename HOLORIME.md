@@ -1,0 +1,138 @@
+# A holorime algorithm
+
+Designed by Ryan Mergen, 2026.
+
+A **holorime** is a line rewritten into different words that sound almost the
+same. Poets have written them by hand for over a century. This file defines
+an algorithm that finds them and makes them mean something:
+
+> the goal is a poet mushmouth
+>
+> that foal hisa slowed lush house
+
+It is a search over sounds, scored for meaning. It does not generate text
+with a model.
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| **Line** `L` | The input, a sequence of words. |
+| **Sounds** `S` | `L`'s pronunciations joined into one phoneme sequence, word breaks removed. Stress is ignored by default. |
+| **Pron(w)** | The phonemes of a word or phrase `w`, from the dictionaries (CMUdict, slang, modern words). |
+| **Sound cost** `c(a, b)` | How far two phoneme sequences are apart: 0 for an exact match, small for a slant (near phonemes by their features), and a fixed rule cost for a rap bend. |
+| **Tail popularity** `pop(t)` | How many common words end in the rhyme tail `t`, weighted by word frequency. `-ush` and `-ouse` are high. |
+| **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
+| **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
+| **Kept word** | A word of the result that is the same word as `L` has at that place in the sounds. |
+
+## The algorithm
+
+### Step 1. Pick the ending first
+
+The line has to know where it is headed.
+
+For each suffix of `S` (the last stressed vowel onward, and longer suffixes
+back to the last two words of `L`), find words and two-word phrases `e` with
+a low sound cost `c(Pron(e), suffix)`. Prefer endings that land on popular
+rhyme tails:
+
+```
+endScore(e) = - c(Pron(e), suffix) + w_pop * log pop(tail(e)) + w_freq * zipf(e)
+```
+
+Keep the best `K_end` endings (about 30). Each becomes the destination of its
+own paths. For `mushmouth`, `lush house` is one.
+
+### Step 2. Build toward the ending, two words at a time
+
+For each ending `e`, the sounds left to cover are `S[0 .. start(e))`.
+
+A path holds: its position `i` in `S`, its words so far, its ending `e`, a
+meaning vector `m` (the average of its content words' vectors, starting with
+`e`'s), and its counts of connectors and kept words.
+
+From position `i`:
+
+1. **First word of a pair.** Try every word `w1` whose pronunciation matches
+   sounds starting at `i` with low sound cost. Score it by its sound cost and
+   how well it fits the line's meaning so far: `link(w1, m)`. At the very
+   start, `m` is the ending, so the first word already leans toward where
+   the line is going.
+2. **Second word of the pair.** For each `w1`, try every `w2` matching the
+   next sounds. It must **grow meaning with `w1`**: score `link(w1, w2)`
+   heavily, and `link(w2, m)` lightly. `slowed lush` beats `slowed lust`.
+3. Add both, update `m`, and move to the next two words.
+
+A connector may stand in for either word of a pair to soak up a stray sound,
+at a cost (rule below).
+
+### Step 3. Bend toward common rhymes
+
+When no word matches the next sounds closely, a sound may be slanted (a near
+phoneme) or bent (a rap pronunciation rule, such as a dropped final `G` or a
+schwa pushed to a full vowel). The cost of a slant or bend is lowered when it
+lands the word on a popular rhyme tail:
+
+```
+c_bend(w) = c(Pron(w), sounds) - w_tail * log pop(tail(w))
+```
+
+This is how `mushmouth` becomes `lush house` and not some rare word that
+matches one more phoneme.
+
+### Step 4. Keep the best paths
+
+After each pair, keep only the best `B` paths (a beam, about 300), across all
+endings together, so a long line stays fast. Paths that have overshot the
+start of their ending are dropped.
+
+### Step 5. Finish
+
+A path is complete when its words cover `S[0 .. start(e))` exactly and its
+last word joins the ending cleanly (no leftover or overlapping sounds). The
+result is the path's words followed by `e`.
+
+## Rules
+
+- **Connectors as few as possible.** Each connector costs `p_conn`, and a line
+  may use at most one connector for every three content words. The line
+  should be carried by real words.
+- **Almost never the same words.** Each kept word costs `p_keep`, and a line
+  may keep at most one. A kept word survives only when it holds the meaning
+  together better than any swap.
+- **Every sound used once.** The result covers all of `S`, in order, with no
+  sound skipped or added except through a slant or bend, which is priced.
+
+## Score of a result
+
+```
+score = - W_sound * (total sound cost, after bends)
+        + W_pair  * (sum of link(w1, w2) over the pairs)
+        + W_line  * (average link of each content word to the final m)
+        + W_end   * endScore(e)
+        + W_freq  * (average zipf of the words)
+        - p_conn  * connectors
+        - p_keep  * kept words
+```
+
+All weights are plain constants in one file, set by hand against lines Ryan
+has rated, and pinned by golden tests. Nothing is learned automatically.
+
+## Output
+
+The top 10 results, each shown sound by sound under the original line, with
+slants, bends, connectors and kept words marked.
+
+## Tests
+
+- `the goal is a poet mushmouth` gives back lines Ryan rates as good as
+  `that foal hisa slowed lush house`.
+- 20 test lines, each with Ryan's best rewrite, run as golden tests.
+- A 10-syllable line finishes in under 2 seconds on a mid-range phone, in a
+  Web Worker.
+
+## What it needs
+
+Near rhymes (ROADMAP Phase 1), words over a run of sounds (Phase 2), rap bends
+(Phase 3) and meaning scores (Phase 4).

@@ -16,7 +16,8 @@ still make sense:
 >
 > that foal hisa slowed lush house
 
-Phases 0 to 4 build the parts. Phase 8 puts them together.
+Phases 0 to 4 build the parts. Phase 8 puts them together, as defined in
+[HOLORIME.md](HOLORIME.md).
 
 ## Phase 0: A test suite
 
@@ -121,67 +122,25 @@ A ranking for the rhyme nobody saw coming.
 - Order: Spanish, then French, then by demand.
 - **Done when:** Spanish search ships with its own golden tests.
 
-## Phase 8: Mushmouth
+## Phase 8: Mushmouth, a holorime algorithm
 
-Rewrite a whole line into new words with nearly the same sound. The method
-below was designed by Ryan Mergen. It is a search, not a generator: it builds the new line word by word and keeps the
-paths that sound right and mean something.
+Rewrite a whole line into different words with nearly the same sound that
+still make sense. The algorithm, designed by Ryan Mergen, is defined in
+[HOLORIME.md](HOLORIME.md). In short:
 
-**The search**
-
-1. Turn the line into one run of sounds, with the word breaks thrown away.
-2. **Pick the ending first.** Find the candidate last words: words or
-   phrases that rhyme with the line's last sounds, exactly, as a slant
-   (Phase 1) or a bend (Phase 3), preferring common rhyme endings. Each one
-   is a destination: `lush house` for `mushmouth`. Now the search knows
-   where it is headed, and the ending sets what the line is about.
-3. Then go back to the first sound. Every word whose pronunciation matches
-   the next few sounds is a candidate first word, and it scores better when
-   its meaning already leans toward the chosen ending.
-4. For each first word, find second words that match the next sounds **and
-   grow meaning with the first**: the pair has to belong together (close in
-   the GloVe vectors, or a common word pair). `slowed` then `lush` beats
-   `slowed` then `lust`, because the meaning is still going somewhere.
-5. Do the same on the next two words, and the next, keeping the meaning of
-   the line so far and the ending in view, so each pair moves the line
-   toward the ending it picked.
-6. Keep only the best few hundred paths at each step (a beam search), so a
-   long line stays fast. Each path keeps its own ending.
-7. A path wins when its words use up every sound up to the ending and join
-   it cleanly.
-
-**Connecting words as little as possible.** `the`, `a`, `of`, `is`, `to`
-and the like can soak up a stray sound, but each one costs points and there
-is a cap per line. The line should be carried by real words.
-
-**Bend toward common rhymes.** When a sound doesn't fit, the search may slant
-or bend it, and it prefers the bend that lands on a rhyme ending many common
-words share (`-ush`, `-ouse`) over a rare one. That is how `mushmouth` can
-become `lush house`.
-
-**Almost never the same words.** Keeping a word from the original line in
-the same place costs points, and a line may keep at most one. So a kept word
-survives only when it holds the meaning together better than any swap, and
-the result still says something new.
-
-**Score of a line:** sound match (how few sounds were slanted or bent, and how
-far), how strongly each pair and the whole line hang together, how common the
-words are, minus the connecting-word cost.
+1. Pick the last word's rhyme first, so the line knows where it is headed.
+2. Build from the start two words at a time, each pair growing meaning and
+   leaning toward the ending.
+3. Slant and bend sounds toward common rhymes when they don't fit.
+4. Use connecting words as little as possible, and keep at most one word of
+   the original line, only when it holds the meaning together.
+5. Keep the best few hundred paths at each step, and score the finished
+   lines for sound, meaning and commonness.
 
 **On the page:** the top 10 lines, each shown sound by sound under the
-original with the slants and bends marked. Searching runs in a Web Worker so
-the page stays responsive.
+original with the slants and bends marked.
 
-**Done when:**
-
-- `the goal is a poet mushmouth` gives back lines as good as
-  `that foal hisa slowed lush house`, judged by Ryan.
-- A set of 20 test lines, each with Ryan's best rewrite, runs as golden
-  tests.
-- A 10-syllable line finishes in under 2 seconds on a mid-range phone.
-
-**Builds on:** Phase 1 (slants), Phase 2 (words over a run of sounds),
-Phase 3 (bends) and Phase 4 (meaning scores).
+**Done when:** the tests in HOLORIME.md pass.
 
 ## How to work on it
 
