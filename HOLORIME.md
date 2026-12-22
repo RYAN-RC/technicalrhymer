@@ -132,6 +132,31 @@ search changes the first line, not the rules.
 The result is then a pair: the tweaked original and its holorime, shown
 together, with the tweaks marked.
 
+### Step 7. Massage meaning in both lines
+
+Meaning can be massaged in either line, and a change in one often means the
+other has to give a little too.
+
+1. **Massage the second line.** Once a holorime is finished, go over it word
+   by word and pair by pair. Try swaps that cover the same sounds, or nearly
+   (a slant or a bend), and keep a swap when it makes the line hang together
+   better than it costs in sound. A finished line that reads weakly gets
+   polished here rather than thrown away.
+2. **After a tweak to the first line, massage the second again.** A Step 6
+   tweak changes the first line's sounds and meaning. The second line's
+   words around that spot are re-checked so they still make sense with the
+   new first line and with each other.
+3. **Back and forth.** If massaging the second line still leaves it weak at
+   a spot, a small tweak to the first line there (Step 6, with all its
+   meaning checks) may open better words, and the second line is massaged
+   again. Each round has to raise the score.
+4. **Stop** when a round no longer raises the score, or after `R_max` rounds
+   (about 3). The first line's tweak limit (`T_max`) and drift cost still
+   apply across all rounds.
+
+The first line is the poet's, so the second line is massaged first and the
+first line is touched only when the second can't get there alone.
+
 ## Rules
 
 - **Connectors as few as possible.** Each connector costs `p_conn`, and a line
@@ -179,6 +204,9 @@ marked, and results that needed no tweak rank first.
   failure, and the tweak keeps what the line says.
 - A tweak that unlocks the sounds but changes what the first line means is
   refused, even when it is a dictionary synonym of the word.
+- After a tweak to the first line, the second line around that spot still
+  makes sense: massaging it raises its score or leaves it unchanged, never
+  lower.
 - A 10-syllable line finishes in under 2 seconds on a mid-range phone, in a
   Web Worker.
 
