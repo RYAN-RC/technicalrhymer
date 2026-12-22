@@ -130,18 +130,25 @@ paths that sound right and mean something.
 **The search**
 
 1. Turn the line into one run of sounds, with the word breaks thrown away.
-2. Start at the first sound. Every word whose pronunciation matches the next
-   few sounds is a candidate first word, exactly or as a slant (Phase 1) or a
-   bend (Phase 3).
-3. For each first word, find second words that match the next sounds **and
+2. **Pick the ending first.** Find the candidate last words: words or
+   phrases that rhyme with the line's last sounds, exactly, as a slant
+   (Phase 1) or a bend (Phase 3), preferring common rhyme endings. Each one
+   is a destination: `lush house` for `mushmouth`. Now the search knows
+   where it is headed, and the ending sets what the line is about.
+3. Then go back to the first sound. Every word whose pronunciation matches
+   the next few sounds is a candidate first word, and it scores better when
+   its meaning already leans toward the chosen ending.
+4. For each first word, find second words that match the next sounds **and
    grow meaning with the first**: the pair has to belong together (close in
    the GloVe vectors, or a common word pair). `slowed` then `lush` beats
    `slowed` then `lust`, because the meaning is still going somewhere.
-4. Do the same on the next two words, and the next, keeping the meaning of
-   the line so far in view so later pairs fit with earlier ones.
-5. Keep only the best few hundred paths at each step (a beam search), so a
-   long line stays fast.
-6. A path wins when it uses up every sound in the line.
+5. Do the same on the next two words, and the next, keeping the meaning of
+   the line so far and the ending in view, so each pair moves the line
+   toward the ending it picked.
+6. Keep only the best few hundred paths at each step (a beam search), so a
+   long line stays fast. Each path keeps its own ending.
+7. A path wins when its words use up every sound up to the ending and join
+   it cleanly.
 
 **Connecting words as little as possible.** `the`, `a`, `of`, `is`, `to`
 and the like can soak up a stray sound, but each one costs points and there
