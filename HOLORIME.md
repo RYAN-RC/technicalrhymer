@@ -25,7 +25,7 @@ with a model.
 | **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
 | **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
 | **Kept word** | A word of the result that is the same word as `L` has at that place in the sounds. |
-| **Dead spot** | The position in `S` where every path died: no word, slant or bend could carry on from there. |
+| **Dead spot** | The position in `S` where the second line got stuck: every path died: no word, slant or bend could carry on from there. |
 | **Tweak** | A small change to the original line that keeps what it says: a synonym, another form of the word (tense, plural), or a connector added or dropped. |
 
 ## The algorithm
@@ -95,13 +95,15 @@ A path is complete when its words cover `S[0 .. start(e))` exactly and its
 last word joins the ending cleanly (no leftover or overlapping sounds). The
 result is the path's words followed by `e`.
 
-### Step 6. Tweak the original when stuck
+### Step 6. Stuck on the second line: tweak the first
 
-Sometimes the original line has a stretch of sounds nothing can follow. Then
-the search changes the original, not the rules.
+A holorime is two lines: the original (the first line) and the one being
+built to sound like it (the second line). Sometimes the second line gets
+stuck: the first line has a stretch of sounds nothing can follow. Then the
+search changes the first line, not the rules.
 
-1. **Stuck** means no path finished, or the best finished score is below a
-   floor. Find the dead spot: the position where the most promising paths
+1. **Stuck on the second line** means no path finished, or the best finished
+   score is below a floor. Find the dead spot: the position where the most promising paths
    died.
 2. Take the original word that covers the dead spot. Try tweaks of it that
    keep what the line says: synonyms (WordNet), other forms of the word, or

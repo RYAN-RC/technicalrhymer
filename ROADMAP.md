@@ -136,8 +136,9 @@ still make sense. The algorithm, designed by Ryan Mergen, is defined in
    the original line, only when it holds the meaning together.
 5. Keep the best few hundred paths at each step, and score the finished
    lines for sound, meaning and commonness.
-6. When it gets stuck on the original, tweak the original at the stuck spot
-   (a synonym or another form of the word) and search again from there.
+6. When the second line gets stuck, tweak the first line (the original) at
+   the stuck spot, with a synonym or another form of the word, and search
+   again from there.
 
 **On the page:** the top 10 lines, each shown sound by sound under the
 original with the slants and bends marked.
