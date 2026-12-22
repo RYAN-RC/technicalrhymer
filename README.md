@@ -329,3 +329,9 @@ Urban Dictionary terms rarely have a real wordfreq value, so each gets
 pseudo value is capped in a modest band so slang slots in among less-common real
 words rather than displacing everyday vocabulary). This keeps the single
 commonality sort coherent across standard words and slang.
+
+## License
+
+The code is under the [MIT License](LICENSE). The word lists, word vectors, fonts
+and icons came from other people and keep their own terms: see
+[THIRD-PARTY.md](THIRD-PARTY.md).
