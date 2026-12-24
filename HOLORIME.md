@@ -13,6 +13,47 @@ an algorithm that finds them and makes them mean something:
 It is a search over sounds, scored for meaning. It does not generate text
 with a model.
 
+## The target
+
+**The second line reads like a real sentence.** Given two results, the one a
+person could say and mean beats the one that only sounds closer. The target
+example is an old joke among speech recognition engineers:
+
+> recognize speech
+>
+> wreck a nice beach
+
+```
+recognize speech     R EH K AH G N AY Z  S P IY CH
+wreck a nice beach   R EH K AH   N AY    S B IY CH
+```
+
+All four vowels match in order. One word, `recognize`, opens into three. No
+word is kept. The sound cost is 0.9: the G and the Z dropped (0.4 each) and
+P for B (0.1).
+
+## The goal: the biggest match
+
+Explore the rhyme space and find the longest pair of lines that sound alike
+and both make sense. **The machine invents both lines.** Nobody types the
+first one.
+
+The record is counted in beats (vowels), and a pair counts only when Ryan
+would perform it:
+
+| Beats | Pair |
+| --- | --- |
+| 4 | `recognize speech` / `wreck a nice beach` |
+| 9 | Ryan's `the big blue dog withstood the abuse` / `duh, dig you, god is a good excuse` |
+| 12 | The French classic by Marc Monnier, one alexandrine a line |
+
+There are two ways to run the search, over the same sounds, prices and
+scores:
+
+- **Explore** invents both lines. See "Explore: invent both lines".
+- **Rewrite** takes a line and finds its holorime (Steps 1 to 8). It has known
+  answers, so it is built first and is how the parts are tested.
+
 ## Terms
 
 | Term | Meaning |
@@ -23,6 +64,9 @@ with a model.
 | **Sound cost** `c(a, b)` | How far two phoneme sequences are apart: 0 for an exact match, small for a slant (near phonemes by their features), and a fixed rule cost for a rap bend. Vowels weigh much more than consonants (see Rules). |
 | **Tail popularity** `pop(t)` | How many common words end in the rhyme tail `t`, weighted by word frequency. `-ush` and `-ouse` are high. |
 | **Link** `link(a, b)` | How strongly two words belong together: word-vector similarity, raised when the two are a common word pair. |
+| **Sense** `sense(line)` | How much a line reads like a real sentence, from the order of its words: how often each word follows the one before it, and whether the kinds of words (noun, verb, adjective, ...) come in an order a sentence uses. Unlike `link`, scrambling the words changes it. |
+| **Overhang** | While both lines are being built, the sounds one line has said that the other has not matched yet. |
+| **Seam** | A place where both lines break between words at the same spot in the lined-up sounds. |
 | **Connector** | A word from a short closed list (`the`, `a`, `an`, `of`, `is`, `to`, `in`, `and`, ...). |
 | **Spanning word** | One word of either line whose sounds cover two or three words of the other, across their word breaks: `hisa` for `is a`, `excuse` for `the abuse`, and the other way round, `withstood` for `is a good`. |
 | **Kept word** | A word of the result that is the same word as `L` has at that place in the sounds. |
@@ -100,7 +144,10 @@ From position `i`:
 2. **Second word of the pair.** For each `w1`, try every `w2` matching the
    next sounds. It must **grow meaning with `w1`**: score `link(w1, w2)`
    heavily, and `link(w2, m)` lightly. `slowed lush` beats `slowed lust`.
-3. Add both, update `m`, and move to the next two words.
+3. **Keep it a sentence.** Score each new word by how well it follows the
+   word before it (`sense`), so a path heading for a real sentence stays
+   ahead of one that only collects related words.
+4. Add both, update `m`, and move to the next two words.
 
 A connector may stand in for either word of a pair to soak up a stray sound,
 at a cost (rule below).
@@ -194,12 +241,43 @@ other has to give a little too.
 The first line is the poet's, so the second line is massaged first and the
 first line is touched only when the second can't get there alone.
 
+## Explore: invent both lines
+
+A first draft of the method, not settled yet.
+
+1. **Start from a spanning word.** Take a word and a run of two or three words
+   that sound like it (`recognize` and `wreck a nice`), one for each line.
+   Every such pair in the dictionary is a possible start.
+2. **The line that is behind goes next.** One line always has an overhang.
+   Add a word to the other line that matches the overhang at a low sound
+   cost. Whatever that word says past the overhang becomes the new overhang,
+   and the lines trade places.
+3. **Keep both lines sentences.** Score `sense` for each line on its own, and
+   rank a path by its weaker line, so one good line can't carry a bad one.
+4. **Grow both ways.** Add words before the start as well as after it.
+5. **Close the pair** when the overhang is gone, or is only a consonant or
+   two that can be dropped at their price, and both lines are finished
+   sentences.
+6. **Keep the best paths** at every length, not just the best overall, so
+   long pairs are not crowded out by short ones.
+
+What makes a long pair count:
+
+- **One sentence a line.** Short holorimes set end to end are not a long one.
+  If a pair can be cut into two that each stand alone, it counts as the longer
+  of the two.
+- **Seams cost points, but are allowed.** The fewer there are, the more the
+  word breaks are hidden. `wreck a nice beach` has none. Ryan's nine-beat pair
+  has five and is still a good holorime.
+
 ## Rules
 
 - **Vowels carry the line.** This is the first rule. The second line's vowels
   follow the first line's in order, each one matching or coming close.
   Changing a vowel costs by how far it moved; losing or adding one costs a
   lot, because it changes the beat.
+- **It reads like a real sentence.** Among lines that keep the vowels, the
+  one that reads like a sentence wins, even over a closer sound match.
 - **Consonants are cheap, and similar ones are cheapest.** They can be
   swapped, dropped or added. A swap inside the same family of sounds (K for
   T, SH for Z) costs least; see Consonant families. `blue` can become `you`,
@@ -268,14 +346,20 @@ score SH and Z as distant.
 score = - W_sound * (total sound cost, after bends)
         + W_pair  * (sum of link(w1, w2) over the pairs)
         + W_line  * (average link of each content word to the final m)
+        + W_sense * sense(second line)
         + W_span  * (spanning words, counting each by the words it covers)
         + W_end   * endScore(e)
         + W_freq  * (average zipf of the words)
+        - p_seam  * seams
         - p_conn  * connectors
         - p_keep  * kept words
         - p_tweak * tweaks to the original
         - W_drift * meaning drift of the tweaked first line
 ```
+
+`W_sense` is the largest of the meaning weights: `link` only says that words
+belong to the same subject, and gives a scrambled line the same average as the
+sentence it came from.
 
 All weights are plain constants in one file, set by hand against lines Ryan
 has rated, and pinned by golden tests. Nothing is learned automatically.
@@ -287,8 +371,43 @@ slants, bends, connectors and kept words marked. When the original was
 tweaked, the tweaked line is shown above its holorime with the changed words
 marked, and results that needed no tweak rank first.
 
+## The collaborative result box
+
+A result is a starting point, not a final answer. The box holds one pair of
+lines, and the poet and the search work on it together: the search keeps the
+sounds matching, the poet decides what is worth saying.
+
+- **Start** from nothing (Explore invents both lines), from a word, or from a
+  typed line (Rewrite).
+- **Lock** any word or run of words, in either line. The search keeps what is
+  locked and fills in around it.
+- **Swap** a word: pick it and see the other words that fit the same sounds,
+  best first, each with what it does to the score.
+- **Type** over any word in either line. The box shows at once which sounds no
+  longer match, and offers words for the other line that bring them back.
+- **Grow** the pair at the start or the end, to make the match longer.
+- **See** both lines sound by sound the whole time, with the beats, the seams,
+  and every slant, bend and drop marked.
+- **Rate** a pair by ear, and keep the good ones. Kept pairs stay in the
+  browser, can be exported as text, and show the record: the longest one kept.
+
+Ratings are for choosing the plain constants in the score by hand. Nothing is
+learned from them automatically, and nothing typed leaves the browser.
+
 ## Tests
 
+- In the result box, a locked word is never changed by a search, a swap or a
+  grow, in either line.
+- Every word offered as a swap keeps the pair's sounds within the allowed cost.
+- Explore, started from `recognize` and `wreck a nice`, finds
+  `recognize speech` / `wreck a nice beach`.
+- The longest pair Ryan would perform is written down with its beats and
+  seams, and a change to the search never makes it impossible to find.
+- Two short holorimes set end to end score as the longer one, not as their sum.
+- `recognize speech` gives back `wreck a nice beach` in its top 10.
+- A real sentence beats its own scrambles: `wreck a nice beach` and
+  `god is a good excuse` each score higher than the same words in any other
+  order that isn't a sentence too.
 - `the goal is a poet mushmouth` gives back lines Ryan rates as good as
   `that foal hisa slowed lush house`.
 - 20 test lines, each with Ryan's best rewrite, run as golden tests.
@@ -312,3 +431,8 @@ marked, and results that needed no tweak rank first.
 
 Near rhymes (ROADMAP Phase 1), words over a run of sounds (Phase 2), rap bends
 (Phase 3) and meaning scores (Phase 4).
+
+`sense` also needs two things this repo does not have yet: counts of which
+words follow which, and the kinds each word can be (noun, verb, ...). The
+source is still to be picked, needs an open license, and goes in
+`THIRD-PARTY.md`.

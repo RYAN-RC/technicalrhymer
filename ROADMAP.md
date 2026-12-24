@@ -16,8 +16,19 @@ still make sense:
 >
 > that foal hisa slowed lush house
 
-Phases 0 to 4 build the parts. Phase 8 puts them together, as defined in
-[HOLORIME.md](HOLORIME.md).
+The target is a second line that reads like a real sentence, the way
+`recognize speech` becomes `wreck a nice beach`.
+
+From there the search goes exploring: it invents both lines, and the goal is
+the longest match it can find where both still make sense.
+
+What people get is a collaborative result box: the search proposes a pair of
+lines, the poet locks, swaps and retypes words, and the search keeps the two
+lines sounding alike.
+
+This is Phase 8, defined in [HOLORIME.md](HOLORIME.md), and it comes next. Its
+milestones build the parts of Phases 1 to 4 that it needs; what is left of
+those phases follows.
 
 ## Phase 0: A test suite
 
@@ -143,7 +154,8 @@ still make sense. The algorithm, designed by Ryan Mergen, is defined in
    little as possible, except when opening up a longer word. Keep at most one
    word of the original line, only when it holds the meaning together.
 6. Keep the best few hundred paths at each step, and score the finished
-   lines for sound, meaning and commonness.
+   lines for sound, meaning, commonness and, above the other meaning scores,
+   whether they read like a real sentence.
 7. When the second line gets stuck, tweak the first line (the original) at
    the stuck spot, with a synonym or another form of the word, and search
    again from there. The tweak must keep what the first line means, and the
@@ -152,8 +164,41 @@ still make sense. The algorithm, designed by Ryan Mergen, is defined in
    and when the first line is tweaked, re-massage the second to match. Go
    back and forth while the score rises, a few rounds at most.
 
-**On the page:** the top 10 lines, each shown sound by sound under the
-original with the slants and bends marked.
+Then explore: invent both lines, growing whichever one is behind, and chase
+the longest pair Ryan would perform. The one to beat first is his own, at nine
+beats.
+
+**On the page:** the collaborative result box. The search proposes, and the
+poet locks words, swaps them, types over them and grows the pair, in either
+line, while both lines are shown sound by sound with the slants and bends
+marked.
+
+### Milestones
+
+Part 1, rewrite a typed line. It has known answers, so it comes first.
+
+| | Build | Done when |
+| --- | --- | --- |
+| 1 | Score how close two lines sound | Ryan's rewrites beat 1,000 random lines |
+| 2 | Rap bends, and squished words like `hisa` | 10 rules, each with a test |
+| 3 | Words that cross word breaks | `recognize` gives `wreck a nice` |
+| 4 | Fast phrase lookup | `orange` gives `door hinge` in under 200 ms |
+| 5 | Word order | Ryan's lines beat their own scrambles |
+| 6 | Meaning across the whole line | It ranks lines the way Ryan does more often than not |
+| 7 | The full search | `recognize speech` gives `wreck a nice beach` in the top 10 |
+| 8 | Speed | A 10-syllable line takes under 2 seconds |
+
+Part 2, invent both lines and work on them together.
+
+| | Build | Done when |
+| --- | --- | --- |
+| 9 | Grow both lines at once | Started from `recognize`, it finds `recognize speech` / `wreck a nice beach` by itself |
+| 10 | Finish and polish both lines as real sentences | Ryan calls both lines real sentences in most of its top 10 |
+| 11 | The collaborative result box | Lock, swap, type, grow and rate all work in either line, and a locked word never changes |
+| 12 | Chase the record | A pair longer than nine beats that Ryan would perform |
+
+Tweaking a typed first line when the search is stuck (Step 7 in HOLORIME.md)
+comes after these.
 
 **Done when:** the tests in HOLORIME.md pass.
 

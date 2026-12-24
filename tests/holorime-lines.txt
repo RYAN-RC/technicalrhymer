@@ -7,3 +7,10 @@ that foal hisa slowed lush house
 
 the big blue dog withstood the abuse
 duh, dig you, god is a good excuse
+
+# Target example: what a result should read like. An old joke among speech
+# recognition engineers, not one of Ryan's pairs, so it does not count toward
+# the 20.
+
+recognize speech
+wreck a nice beach
